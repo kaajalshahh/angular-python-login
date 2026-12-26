@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-extrabold text-[#153628]">Staff Operations Dashboard</h1>
+      <p class="text-sm text-slate-600">Open cases, compensation/replacement approvals, private staff remarks, charts, and AI agent action log.</p>
+    </div>
+    <button onclick="runSimStep()" class="px-4 py-2 rounded-lg bg-[#c45633] hover:bg-[#9e3f21] text-white text-sm font-bold shadow">Run Simulator Step</button>
+  </div>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="kpi-grid"></div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-[#fffdf9] border border-[#dfd3be] rounded-2xl p-5 shadow-sm">
+      <h2 class="font-bold text-sm text-[#153628] mb-3">Bags by Airport Hub</h2>
+      <canvas id="chart-airports" height="160"></canvas>
+    </div>
+    <div class="bg-[#fffdf9] border border-[#dfd3be] rounded-2xl p-5 shadow-sm">
+      <h2 class="font-bold text-sm text-[#153628] mb-3">Bags by Status</h2>
+      <canvas id="chart-status" height="160"></canvas>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-[#fffdf9] border border-[#dfd3be] rounded-2xl p-5 shadow-sm">
+      <h2 class="font-bold text-base text-[#153628] mb-3">Pending Approvals (Compensation, Replacements &amp; Matches)</h2>
+      <div id="approvals-list" class="space-y-3 text-sm"></div>
+    </div>
+
+    <div class="bg-[#fffdf9] border border-[#dfd3be] rounded-2xl p-5 shadow-sm">
+      <h2 class="font-bold text-base text-[#153628] mb-3">Open &amp; 21-Day Delayed Cases</h2>
+      <div id="open-cases-list" class="space-y-2 text-sm"></div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-[#fffdf9] border border-[#dfd3be] rounded-2xl p-5 shadow-sm">
+      <h2 class="font-bold text-base text-[#153628] mb-3">Private Staff Remarks (Hidden from Passengers)</h2>
+      <form id="staff-remark-form" class="flex gap-2 mb-3 text-xs">
+        <input id="sr-pid" type="number" min="1" value="1" class="w-20 px-2 py-1.5 border border-[#cbbba0] rounded-lg" placeholder="Pax ID" />
+        <input id="sr-text" required class="flex-1 px-2.5 py-1.5 border border-[#cbbba0] rounded-lg" placeholder="Add internal staff remark..." />
+        <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#153628] text-white font-bold">Add</button>
+      </form>
+      <div id="damaged-list" class="space-y-2 text-sm"></div>
+    </div>
+    <div class="bg-[#fffdf9] border border-[#dfd3be] rounded-2xl p-5 shadow-sm">
+      <h2 class="font-bold text-base text-[#153628] mb-3">AI Flight Agent Action Log</h2>
+      <div id="agent-logs" class="space-y-2 max-h-80 overflow-y-auto text-xs"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let apChart = null, stChart = null;
+
+async function loadDashboard() {
+  const d = await apiFetch('/api/staff/dashboard');
+  document.getElementById('kpi-grid').innerHTML = [
+    ['Open Lost Cases', d.kpis.open_lost_cases],
+    ['Pending Approvals', d.kpis.pending_approvals],
+    ['Delayed > 21 Days', d.kpis.delayed_over_21_days],
+    ['Damaged Cases', d.kpis.damaged_cases],
+  ].map(([lbl, val]) => `
+    <div class="bg-[#fffdf9] border-2 border-[#dfd3be] rounded-2xl p-4 shadow-sm">
+      <div class="text-xs font-semibold text-slate-600">${lbl}</div>
+      <div class="text-2xl font-extrabold mt-1 text-[#153628]">${val}</div>
+    </div>
+  `).join('');
+
+  if (apChart) apChart.destroy();
+  apChart = new Chart(document.getElementById('chart-airports'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(d.charts.bags_by_airport),
+      datasets: [{ label: 'Bags', data: Object.values(d.charts.bags_by_airport), backgroundColor: ['#153628', '#c45633', '#9a7b4f', '#214f3b', '#7c2d12'] }],
+    },
+  });
+
+  if (stChart) stChart.destroy();
+  stChart = new Chart(document.getElementById('chart-status'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(d.charts.bags_by_status),
+      datasets: [{ data: Object.values(d.charts.bags_by_status), backgroundColor: ['#153628', '#c45633', '#d4a373', '#2d6a4f', '#9e3f21', '#7f5539'] }],
+    },
+  });
+
+  const claimsHtml = d.pending_claims.map(cl => `
+    <div class="p-3 rounded-xl border border-[#dfd3be] bg-[#f6f1e7] flex justify-between items-center gap-2">
+      <div>
+        <div class="font-semibold">${cl.passenger_name} · ${cl.claim_kind} ($${cl.amount_usd} / ${cl.amount_sdr} SDR)</div>
+        <div class="text-xs text-slate-600">${cl.receipt_notes}</div>
+      </div>
+      <div class="flex gap-1.5">
+        <button onclick="decideClaim(${cl.id}, 'approved')" class="px-2.5 py-1 rounded bg-[#153628] text-white text-xs font-bold">Approve</button>
+        <button onclick="decideClaim(${cl.id}, 'rejected')" class="px-2.5 py-1 rounded bg-[#c45633] text-white text-xs font-bold">Reject</button>
+      </div>
+    </div>
+  `).join('');
+
+  const matchesHtml = d.pending_matches.map(m => `
+    <div class="p-3 rounded-xl border border-[#dfd3be] bg-[#f9e5dc] flex justify-between items-center gap-2">
+      <div>
+        <div class="font-semibold">Tagless Match: ${m.case_code} ↔ Found Bag #${m.found_bag_id} (${m.match_score}%)</div>
+        <div class="text-xs text-slate-600">@ ${m.found_bag_airport} — ${m.found_bag_desc}</div>
+      </div>
+      <div class="flex gap-1.5">
+        <button onclick="decideMatch(${m.lost_case_id}, ${m.id}, 'approved')" class="px-2.5 py-1 rounded bg-[#153628] text-white text-xs font-bold">Confirm</button>
+        <button onclick="decideMatch(${m.lost_case_id}, ${m.id}, 'rejected')" class="px-2.5 py-1 rounded bg-[#c45633] text-white text-xs font-bold">Reject</button>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('approvals-list').innerHTML = (claimsHtml + matchesHtml) || '<p class="text-slate-500">No pending approvals.</p>';
+
+  document.getElementById('open-cases-list').innerHTML = d.open_lost_cases.map(c => `
+    <div class="p-2.5 rounded-lg border border-[#dfd3be] flex justify-between items-center ${c.marked_lost_after_21d ? 'bg-[#f9e5dc]' : 'bg-[#f6f1e7]'}">
+      <div><strong>${c.case_code}</strong> (${c.bag_tag || 'TAGLESS'}) — ${c.passenger_name}</div>
+      <div class="text-xs font-semibold">${c.status} @ ${c.last_known_airport || 'N/A'} ${c.marked_lost_after_21d ? '· 21d+' : ''}</div>
+    </div>
+  `).join('') || '<p class="text-slate-500">All clear.</p>';
+
+  document.getElementById('damaged-list').innerHTML = d.damaged_cases.map(dc => `
+    <div class="p-2.5 rounded-lg border border-[#dfd3be] bg-[#f6f1e7] flex justify-between items-center gap-2">
+      <div class="text-xs"><strong>${dc.case_code}</strong> (${dc.bag_tag}) · ${dc.damage_type} (${dc.severity})</div>
+      <span class="text-xs font-bold">${dc.approval_status}</span>
+    </div>
+  `).join('');
+
+  document.getElementById('agent-logs').innerHTML = d.agent_logs.map(l => `
+    <div class="p-2 rounded border border-[#dfd3be] bg-[#f6f1e7]">
+      <div class="flex justify-between font-semibold">
+        <span>${l.tool_name} (${l.role})</span>
+        <span class="text-slate-500">${new Date(l.created_at).toLocaleTimeString()}</span>
+      </div>
+      <div class="text-slate-700">${l.result_summary}</div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('staff-remark-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pid = document.getElementById('sr-pid').value;
+  await apiFetch(`/api/passengers/${pid}/remarks`, {
+    method: 'POST',
+    body: JSON.stringify({ category: 'Staff Internal', remark_text: document.getElementById('sr-text').value }),
+  });
+  document.getElementById('sr-text').value = '';
+  showToast('Private staff remark added.');
+});
+
+async function decideClaim(id, decision) {
+  await apiFetch(`/api/cases/claims/${id}/decision`, { method: 'POST', body: JSON.stringify({ decision }) });
+  showToast(`Claim #${id} ${decision}.`);
+  loadDashboard();
+}
+
+async function decideMatch(caseId, matchId, decision) {
+  await apiFetch(`/api/cases/lost/${caseId}/confirm-match/${matchId}`, { method: 'POST', body: JSON.stringify({ decision }) });
+  showToast(`Match ${decision}.`);
+  loadDashboard();
+}
+
+async function runSimStep() {
+  const res = await apiFetch('/api/staff/simulator/step', { method: 'POST' });
+  showToast(`Simulator moved ${res.updated.length} bag(s).`);
+  loadDashboard();
+}
+
+loadDashboard();
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+# Python / FastAPI
+backend/.venv/
+backend/__pycache__/
+*.pyc
+backend/users.db
+backend/.jwt_secret
+
+# Local TLS certs
+certs/
+
+# Angular / Node
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# OS / IDE
+.DS_Store
+Thumbs.db

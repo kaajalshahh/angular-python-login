@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ page_title }} — BagTrack AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-[#f6f1e7] text-[#1d2621] min-h-screen flex flex-col">
+  <header class="bg-[#153628] text-[#f6f1e7] border-b-4 border-[#c45633] shadow">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2.5 font-extrabold text-lg tracking-tight">
+        <span class="w-9 h-9 rounded-xl bg-[#c45633] text-white font-black flex items-center justify-center text-sm shadow">BT</span>
+        <span>BagTrack AI</span>
+      </a>
+      <nav class="flex flex-wrap items-center gap-2 text-sm">
+        <a href="/" class="px-3 py-1.5 rounded-lg hover:bg-[#214f3b]">Home</a>
+        <a href="/services" class="px-3 py-1.5 rounded-lg hover:bg-[#214f3b]">Services</a>
+        <a href="/help" class="px-3 py-1.5 rounded-lg hover:bg-[#214f3b]">Help &amp; Rules</a>
+        <a href="/contact" class="px-3 py-1.5 rounded-lg hover:bg-[#214f3b]">Contact</a>
+        {% if user %}
+          {% if user.role == 'staff' %}
+            <a href="/staff" class="px-3 py-1.5 rounded-lg bg-[#c45633] hover:bg-[#9e3f21] text-white font-bold">Staff Dashboard</a>
+          {% else %}
+            <a href="/assistant" class="px-3 py-1.5 rounded-lg bg-[#c45633] hover:bg-[#9e3f21] text-white font-bold">Assistant</a>
+            <a href="/track" class="px-3 py-1.5 rounded-lg bg-[#214f3b] hover:bg-[#2c654c] font-semibold">Track</a>
+          {% endif %}
+          <span class="text-[#dfd3be] text-xs px-2 hidden md:inline">{{ user.full_name }}</span>
+          <button onclick="logoutUser()" class="px-3 py-1.5 rounded-lg border border-[#dfd3be]/40 hover:bg-[#214f3b] text-xs font-semibold">Sign out</button>
+        {% else %}
+          <a href="/auth" class="px-3 py-1.5 rounded-lg bg-[#c45633] hover:bg-[#9e3f21] text-white font-bold">Sign In / Sign Up</a>
+          <a href="/staff/login" class="px-3 py-1.5 rounded-lg border border-[#dfd3be]/40 hover:bg-[#214f3b] text-xs font-semibold">Staff Login</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="bg-[#153628] text-[#dfd3be] text-xs py-4 border-t border-[#c45633]">
+    <div class="max-w-7xl mx-auto px-4 flex flex-wrap justify-between gap-2">
+      <span>BagTrack AI — Airline Lost &amp; Damaged Luggage Desk (Montreal Convention Compliant · 1,519 SDR Limit)</span>
+      <span>Hubs: AMD · DEL · BOM · DXB · LHR</span>
+    </div>
+  </footer>
+
+  <div id="toast" class="hidden"></div>
+  <script>
+    async function apiFetch(url, options = {}) {
+      const opts = {
+        credentials: 'same-origin',
+        headers: {
+          ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+          ...(options.headers || {}),
+        },
+        ...options,
+      };
+      const res = await fetch(url, opts);
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json() : await res.text();
+      if (!res.ok) {
+        const msg = (data && data.detail) ? (typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)) : 'Request failed';
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    async function logoutUser() {
+      try { await apiFetch('/api/auth/logout', { method: 'POST' }); } catch (_) {}
+      window.location.href = '/';
+    }
+
+    function showToast(message, type = 'info') {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = message;
+      el.className = `fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg shadow-lg text-xs font-bold text-white ${
+        type === 'error' ? 'bg-red-700' : 'bg-[#153628] border-2 border-[#c45633]'
+      }`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

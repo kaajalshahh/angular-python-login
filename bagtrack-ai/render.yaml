@@ -1,0 +1,31 @@
+﻿services:
+  - type: web
+    name: skycare-baggage
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bagtrack-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: MONTREAL_LIABILITY_SDR
+        value: "1519"
+      - key: SDR_TO_USD_RATE
+        value: "1.33"
+      - key: DAMAGE_CLAIM_WINDOW_DAYS
+        value: "7"
+      - key: DELAY_CLAIM_WINDOW_DAYS
+        value: "21"
+
+databases:
+  - name: bagtrack-db
+    plan: free

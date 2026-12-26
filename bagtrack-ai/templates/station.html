@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Select Station — Bag Beacon</title>
+  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#f6f1e7] text-[#1d2621] text-[15px] h-screen flex flex-col overflow-hidden">
+  <!-- FIXED HEADER -->
+  <header class="bg-[#153628] text-[#f6f1e7] border-b-4 border-[#c45633] shadow shrink-0">
+    <div class="max-w-[1400px] mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img src="/static/img/bag-beacon-logo.svg" alt="Bag Beacon" class="w-9 h-9 rounded-xl shadow" />
+        <div>
+          <div class="font-extrabold text-lg">Bag Beacon</div>
+          <div class="text-xs text-[#dfd3be]">Station &amp; Shift Setup</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 text-[14px]">
+        <span class="text-[#dfd3be] font-semibold">{{ user.full_name }}</span>
+        <button onclick="signOut()" class="px-3.5 py-1.5 rounded-lg bg-[#c45633] hover:bg-[#9e3f21] text-white font-bold">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 overflow-y-auto p-4 sm:p-6">
+    <div class="max-w-2xl mx-auto bg-[#fffdf9] border-2 border-[#dfd3be] rounded-2xl p-6 shadow-md space-y-5">
+      <div>
+        <h1 class="text-[24px] leading-snug font-extrabold text-[#153628]">Select Station, Job Role &amp; Timeframe</h1>
+        <p class="text-[15px] text-slate-600">Choose your job role, station, and timeframe before opening baggage case files.</p>
+      </div>
+
+      <div id="station-error" class="hidden p-3 rounded-xl bg-orange-50 border border-orange-500 text-orange-800 text-[14px] font-bold"></div>
+
+      <form id="station-form" novalidate class="space-y-5">
+        <div>
+          <label for="job-role" class="block text-[14px] font-bold mb-1.5">Job Role <span class="text-[#c45633]">*</span></label>
+          <select id="job-role" class="w-full h-[44px] px-3.5 border border-[#cbbba0] rounded-xl text-[16px] bg-white">
+            <option value="">Select job role...</option>
+            <option value="Baggage Agent">Baggage Agent</option>
+            <option value="Supervisor">Supervisor</option>
+            <option value="Baggage Room">Baggage Room</option>
+            <option value="Central Tracing">Central Tracing</option>
+          </select>
+        </div>
+
+        <!-- Single Searchable Dropdown -->
+        <div class="relative" id="station-combobox-wrap">
+          <label for="station-search" class="block text-[14px] font-bold mb-1.5">International Station <span class="text-[#c45633]">*</span></label>
+          <div class="relative">
+            <input id="station-search" type="text" autocomplete="off"
+              placeholder="Search and select an airport (e.g. AMD, DXB, London)..."
+              class="w-full h-[44px] pl-3.5 pr-10 border border-[#cbbba0] rounded-xl text-[16px] bg-white focus:outline-none focus:ring-2 focus:ring-[#153628]" />
+            <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">▾</span>
+          </div>
+          <div id="station-dropdown" class="hidden absolute z-40 mt-1 w-full max-h-60 overflow-y-auto bg-white border-2 border-[#cbbba0] rounded-xl shadow-xl divide-y divide-[#efe7d8]"></div>
+        </div>
+
+        <div>
+          <label class="block text-[14px] font-bold mb-2">Flight Timeframe <span class="text-[#c45633]">*</span></label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[15px]">
+            <label class="flex items-center gap-2 px-3 h-[44px] rounded-xl border border-[#cbbba0] bg-[#faf6ee] cursor-pointer font-semibold">
+              <input type="radio" name="tf" value="2h" onchange="toggleCustomTf()" /> 2h back &amp; ahead
+            </label>
+            <label class="flex items-center gap-2 px-3 h-[44px] rounded-xl border border-[#cbbba0] bg-[#faf6ee] cursor-pointer font-semibold">
+              <input type="radio" name="tf" value="6h" onchange="toggleCustomTf()" /> 6h back &amp; ahead
+            </label>
+            <label class="flex items-center gap-2 px-3 h-[44px] rounded-xl border border-[#cbbba0] bg-[#faf6ee] cursor-pointer font-semibold">
+              <input type="radio" name="tf" value="custom" onchange="toggleCustomTf()" /> From / To
+            </label>
+          </div>
+          <div id="custom-tf" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3 items-end">
+            <div><label class="text-[14px] font-bold block mb-1">From</label><input id="tf-from" type="date" class="w-full h-[44px] px-3 border border-[#cbbba0] rounded-xl text-[16px]" /></div>
+            <div><label class="text-[14px] font-bold block mb-1">To</label><input id="tf-to" type="date" class="w-full h-[44px] px-3 border border-[#cbbba0] rounded-xl text-[16px]" /></div>
+            <button type="button" onclick="setTomorrow()" class="h-[44px] px-3 rounded-xl bg-[#efe7d8] hover:bg-[#e2d6c0] font-bold text-[14px] text-[#153628]">Tomorrow</button>
+          </div>
+        </div>
+
+        <button id="continue-btn" type="submit" class="w-full h-[44px] rounded-xl bg-[#c45633] hover:bg-[#9e3f21] text-white font-bold text-[16px] shadow">Continue</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    let allStations = [];
+    let selectedStation = '';
+
+    function getCookie(name) {
+      const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()[\]\\/+^])/g, '\\$1') + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    async function apiFetch(url, options = {}, retried = false) {
+      const opts = { credentials: 'same-origin', ...options, headers: { ...(options.headers || {}) } };
+      if (opts.method && opts.method !== 'GET') {
+        const csrf = getCookie('bagbeacon_csrf');
+        if (csrf) opts.headers['X-CSRF-Token'] = csrf;
+      }
+      const res = await fetch(url, opts);
+      if (res.status === 401 && !retried) {
+        const rf = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-CSRF-Token': getCookie('bagbeacon_csrf') }
+        });
+        if (rf.ok) return apiFetch(url, options, true);
+        window.location.href = '/login';
+      }
+      return res;
+    }
+
+    function renderDropdown(query = '') {
+      const dd = document.getElementById('station-dropdown');
+      const q = query.trim().toLowerCase();
+      const filtered = allStations.filter(s => `${s.code} ${s.name} ${s.city} ${s.country}`.toLowerCase().includes(q));
+      if (!filtered.length) {
+        dd.innerHTML = '<div class="px-4 py-3 text-[15px] text-slate-500">No matching airports</div>';
+      } else {
+        dd.innerHTML = filtered.map(s => `
+          <button type="button" data-station-code="${s.code}"
+            class="w-full text-left px-4 py-2.5 hover:bg-[#efe7d8] text-[15px] flex items-center justify-between">
+            <span><strong class="text-[#153628]">${s.code}</strong> — ${s.name} (${s.city}, ${s.country})</span>
+          </button>
+        `).join('');
+        dd.querySelectorAll('[data-station-code]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const st = allStations.find(x => x.code === btn.dataset.stationCode);
+            if (!st) return;
+            selectedStation = st.code;
+            document.getElementById('station-search').value = `${st.code} — ${st.name} (${st.city}, ${st.country})`;
+            dd.classList.add('hidden');
+          });
+        });
+      }
+      dd.classList.remove('hidden');
+    }
+
+    const searchInput = document.getElementById('station-search');
+    searchInput.addEventListener('focus', () => renderDropdown(selectedStation ? '' : searchInput.value));
+    searchInput.addEventListener('input', () => {
+      // Never keep a hidden old selection when typing a new search
+      selectedStation = '';
+      renderDropdown(searchInput.value);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('station-combobox-wrap').contains(e.target)) {
+        document.getElementById('station-dropdown').classList.add('hidden');
+      }
+    });
+
+    function toggleCustomTf() {
+      const checked = document.querySelector('input[name="tf"]:checked');
+      document.getElementById('custom-tf').classList.toggle('hidden', !checked || checked.value !== 'custom');
+    }
+
+    function setTomorrow() {
+      const d = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+      document.getElementById('tf-from').value = d;
+      document.getElementById('tf-to').value = d;
+    }
+
+    async function signOut() {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/login';
+    }
+
+    document.getElementById('station-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('station-error');
+      errEl.classList.add('hidden');
+
+      const jobRole = document.getElementById('job-role').value;
+      const tfRadio = document.querySelector('input[name="tf"]:checked');
+      const missing = [];
+      if (!jobRole) missing.push('job role');
+      if (!selectedStation) missing.push('airport station');
+      if (!tfRadio) missing.push('flight timeframe');
+      if (tfRadio && tfRadio.value === 'custom') {
+        if (!document.getElementById('tf-from').value || !document.getElementById('tf-to').value) {
+          missing.push('From and To dates');
+        }
+      }
+
+      if (missing.length) {
+        errEl.textContent = `Please select: ${missing.join(', ')}.`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const timeframe_mode = tfRadio.value === 'custom'
+        ? `${document.getElementById('tf-from').value}..${document.getElementById('tf-to').value}`
+        : tfRadio.value;
+
+      await apiFetch('/api/files/station', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          job_role: jobRole,
+          station_code: selectedStation,
+          timeframe_mode,
+        }),
+      });
+      sessionStorage.setItem('bagbeacon_station', JSON.stringify({
+        job_role: jobRole,
+        station_code: selectedStation,
+        timeframe_mode,
+      }));
+      window.location.href = '/files';
+    });
+
+    (async () => {
+      const res = await apiFetch('/api/files/catalog');
+      const cat = await res.json();
+      allStations = cat.stations || [];
+    })();
+  </script>
+</body>
+</html>

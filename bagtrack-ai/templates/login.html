@@ -1,0 +1,149 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="max-w-lg mx-auto bg-white/95 border-2 border-violet-200 rounded-2xl shadow-xl p-6 mt-6">
+  <div class="text-center mb-4">
+    <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-yellow-300 text-slate-950 mb-2">Airline Luggage &amp; AI Recovery</span>
+    <h1 class="text-2xl font-extrabold bg-gradient-to-r from-blue-700 to-violet-700 bg-clip-text text-transparent">Welcome to SkyCare Baggage</h1>
+  </div>
+  <div class="grid grid-cols-2 gap-2 p-1 bg-violet-100 rounded-xl mb-6">
+    <button id="tab-login" onclick="switchTab('login')" class="py-2 rounded-lg font-semibold text-sm bg-white text-blue-700 shadow-sm">Sign In</button>
+    <button id="tab-register" onclick="switchTab('register')" class="py-2 rounded-lg font-semibold text-sm text-violet-700">Register</button>
+  </div>
+
+  <div id="auth-error" class="hidden mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm"></div>
+
+  <form id="login-form" class="space-y-4">
+    <div>
+      <label class="block text-sm font-medium mb-1">Email</label>
+      <input id="login-email" type="email" required class="w-full px-3 py-2 border rounded-lg" placeholder="passenger@bagtrack.ai" />
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">Password</label>
+      <input id="login-password" type="password" required class="w-full px-3 py-2 border rounded-lg" placeholder="Demo1234!" />
+    </div>
+    <button type="submit" class="w-full py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 text-white font-semibold hover:from-blue-700 hover:to-violet-700 shadow">Sign In</button>
+
+    <div class="pt-3 border-t border-slate-200 text-xs text-slate-600 space-y-2">
+      <p class="font-semibold">Quick Demo Accounts:</p>
+      <div class="flex gap-2">
+        <button type="button" onclick="fillDemo('passenger@bagtrack.ai', 'Demo1234!')" class="flex-1 py-1.5 px-2 rounded-lg bg-blue-100 hover:bg-blue-200 font-semibold text-blue-900">Demo Passenger</button>
+        <button type="button" onclick="fillDemo('staff@bagtrack.ai', 'Staff1234!')" class="flex-1 py-1.5 px-2 rounded-lg bg-yellow-300 hover:bg-yellow-400 font-semibold text-slate-950">Demo Airline Staff</button>
+      </div>
+    </div>
+  </form>
+
+  <form id="register-form" class="hidden space-y-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold mb-1">Full Name</label>
+        <input id="reg-name" required class="w-full px-3 py-2 border rounded-lg text-sm" placeholder="Aarav Patel" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Role</label>
+        <select id="reg-role" class="w-full px-3 py-2 border rounded-lg text-sm">
+          <option value="passenger">Passenger</option>
+          <option value="staff">Airline Staff</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold mb-1">Email</label>
+        <input id="reg-email" type="email" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Password (min 6 chars)</label>
+        <input id="reg-password" type="password" required minlength="6" class="w-full px-3 py-2 border rounded-lg text-sm" />
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold mb-1">Phone</label>
+        <input id="reg-phone" class="w-full px-3 py-2 border rounded-lg text-sm" value="+91-9825011111" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Passport / ID</label>
+        <input id="reg-passport" class="w-full px-3 py-2 border rounded-lg text-sm" value="P9900112" />
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold mb-1">PNR</label>
+        <input id="reg-pnr" class="w-full px-3 py-2 border rounded-lg text-sm" value="BT8811" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Flight Number</label>
+        <input id="reg-flight" class="w-full px-3 py-2 border rounded-lg text-sm" value="AI-101" />
+      </div>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold mb-1">Delivery Address</label>
+      <input id="reg-address" class="w-full px-3 py-2 border rounded-lg text-sm" value="12 Park Street, Ahmedabad" />
+    </div>
+    <button type="submit" class="w-full py-2.5 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700">Create Account</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function switchTab(mode) {
+  const isLogin = mode === 'login';
+  document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+  document.getElementById('register-form').classList.toggle('hidden', isLogin);
+  document.getElementById('tab-login').className = isLogin ? 'py-2 rounded-lg font-semibold text-sm bg-white shadow-sm' : 'py-2 rounded-lg font-semibold text-sm text-slate-600';
+  document.getElementById('tab-register').className = !isLogin ? 'py-2 rounded-lg font-semibold text-sm bg-white shadow-sm' : 'py-2 rounded-lg font-semibold text-sm text-slate-600';
+  document.getElementById('auth-error').classList.add('hidden');
+}
+
+function fillDemo(email, pw) {
+  document.getElementById('login-email').value = email;
+  document.getElementById('login-password').value = pw;
+}
+
+function showErr(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const res = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: document.getElementById('login-email').value,
+        password: document.getElementById('login-password').value,
+      }),
+    });
+    window.location.href = res.user.role === 'staff' ? '/staff/dashboard' : '/tracking';
+  } catch (err) {
+    showErr(err.message);
+  }
+});
+
+document.getElementById('register-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const res = await apiFetch('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        full_name: document.getElementById('reg-name').value,
+        role: document.getElementById('reg-role').value,
+        email: document.getElementById('reg-email').value,
+        password: document.getElementById('reg-password').value,
+        phone: document.getElementById('reg-phone').value,
+        passport_or_id: document.getElementById('reg-passport').value,
+        pnr: document.getElementById('reg-pnr').value,
+        flight_number: document.getElementById('reg-flight').value,
+        delivery_address: document.getElementById('reg-address').value,
+      }),
+    });
+    window.location.href = res.user.role === 'staff' ? '/staff/dashboard' : '/tracking';
+  } catch (err) {
+    showErr(err.message);
+  }
+});
+</script>
+{% endblock %}

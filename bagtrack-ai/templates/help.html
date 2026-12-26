@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="space-y-6">
+  <div class="bg-[#153628] text-[#f6f1e7] rounded-2xl p-6 border-b-4 border-[#c45633]">
+    <h1 class="text-2xl font-extrabold">Help Center, Claim Rules &amp; FAQs</h1>
+    <p class="text-sm text-[#dfd3be] mt-1">Montreal Convention rules enforced by our backend.</p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="bg-[#fffdf9] border border-[#dfd3be] rounded-2xl p-5">
+      <div class="text-xs font-bold text-[#c45633] uppercase">Damaged Luggage</div>
+      <div class="text-2xl font-extrabold text-[#153628] mt-1">7 Days</div>
+      <p class="text-xs text-slate-600 mt-1">Written damage claim must be submitted within 7 days of receiving the bag.</p>
+    </div>
+    <div class="bg-[#fffdf9] border border-[#dfd3be] rounded-2xl p-5">
+      <div class="text-xs font-bold text-[#c45633] uppercase">Delayed / Missing</div>
+      <div class="text-2xl font-extrabold text-[#153628] mt-1">21 Days</div>
+      <p class="text-xs text-slate-600 mt-1">Delay claim within 21 days of receipt. Still missing after 21 days? Marked lost for full claim.</p>
+    </div>
+    <div class="bg-[#fffdf9] border border-[#dfd3be] rounded-2xl p-5">
+      <div class="text-xs font-bold text-[#c45633] uppercase">Liability Limit</div>
+      <div class="text-2xl font-extrabold text-[#153628] mt-1">1,519 SDR</div>
+      <p class="text-xs text-slate-600 mt-1">Maximum airline liability per passenger (~$2,020.27 USD), subject to staff approval.</p>
+    </div>
+  </div>
+
+  <div class="bg-[#fffdf9] border border-[#dfd3be] rounded-2xl p-6 space-y-4">
+    <h2 class="font-bold text-lg text-[#153628]">Frequently Asked Questions</h2>
+    <div><h3 class="font-bold text-sm">What documents can I upload?</h3><p class="text-xs text-slate-600">Images (PNG, JPEG, WEBP) and PDF files up to 5 MB (boarding pass, bag tag, ID, receipts, damage photos). All files are stored privately.</p></div>
+    <div><h3 class="font-bold text-sm">Can I edit details filled by the AI Flight Agent?</h3><p class="text-xs text-slate-600">Yes. The live form on the right of the Assistant page lets you edit any field before saving or confirming.</p></div>
+    <div><h3 class="font-bold text-sm">Who approves cash compensation or replacements?</h3><p class="text-xs text-slate-600">Airline staff review and approve all compensation and replacement requests on the Staff Dashboard.</p></div>
+  </div>
+</div>
+{% endblock %}

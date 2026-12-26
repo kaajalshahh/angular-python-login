@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">Raw Database Explorer</h1>
+      <p class="text-sm text-slate-500">Inspect and download raw JSON data across all 11 tables (airports, flights, passengers, remarks, bags, scans, cases, claims, logs).</p>
+    </div>
+    <a href="/api/staff/raw-data/download" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">Download bagtrack-raw-data.json</a>
+  </div>
+
+  <div id="table-tabs" class="flex flex-wrap gap-2"></div>
+
+  <div class="bg-slate-900 text-slate-100 rounded-2xl p-4 shadow-sm overflow-x-auto">
+    <pre id="raw-json" class="text-xs leading-relaxed"></pre>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let rawData = {};
+let activeTable = 'passengers';
+
+function renderTable() {
+  const tabs = document.getElementById('table-tabs');
+  tabs.innerHTML = Object.keys(rawData).map(k => `
+    <button onclick="selectTable('${k}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${activeTable === k ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700'}">
+      ${k} (${rawData[k].length})
+    </button>
+  `).join('');
+  document.getElementById('raw-json').textContent = JSON.stringify(rawData[activeTable] || [], null, 2);
+}
+
+function selectTable(name) {
+  activeTable = name;
+  renderTable();
+}
+
+(async () => {
+  rawData = await apiFetch('/api/staff/raw-data');
+  renderTable();
+})();
+</script>
+{% endblock %}

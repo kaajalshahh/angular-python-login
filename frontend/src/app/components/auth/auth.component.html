@@ -1,0 +1,255 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="mode() === 'login'"
+        [attr.aria-selected]="mode() === 'login'"
+        (click)="switchMode('login')"
+      >
+        Sign In
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="mode() === 'signup' || mode() === 'verify'"
+        [attr.aria-selected]="mode() === 'signup' || mode() === 'verify'"
+        (click)="switchMode('signup')"
+      >
+        Sign Up
+      </button>
+    </div>
+
+    <div class="auth-header">
+      @if (mode() === 'verify') {
+        <h1>Verify your email</h1>
+        <p>Enter the 6-digit code sent to {{ pendingEmail() }}</p>
+      } @else {
+        <h1>{{ mode() === 'login' ? 'Welcome back' : 'Create an account' }}</h1>
+        <p>
+          {{
+            mode() === 'login'
+              ? 'Sign in to your account to continue'
+              : 'Sign up to get started'
+          }}
+        </p>
+      }
+    </div>
+
+    @if (infoMessage()) {
+      <div class="alert alert-success" role="status">{{ infoMessage() }}</div>
+    }
+
+    @if (errorMessage) {
+      <div class="alert alert-error" role="alert">{{ errorMessage }}</div>
+    }
+
+    @if (mode() === 'login') {
+      <form [formGroup]="loginForm" (ngSubmit)="onLoginSubmit()" novalidate>
+        <div class="form-group">
+          <label for="login-email">Email</label>
+          <input
+            id="login-email"
+            type="email"
+            formControlName="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+            [class.invalid]="loginForm.controls.email.touched && loginForm.controls.email.invalid"
+          />
+          @if (loginForm.controls.email.touched && loginForm.controls.email.hasError('required')) {
+            <span class="field-error">Email is required.</span>
+          } @else if (loginForm.controls.email.touched && loginForm.controls.email.hasError('email')) {
+            <span class="field-error">Enter a valid email address.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            formControlName="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            [class.invalid]="loginForm.controls.password.touched && loginForm.controls.password.invalid"
+          />
+          @if (loginForm.controls.password.touched && loginForm.controls.password.hasError('required')) {
+            <span class="field-error">Password is required.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="login-captcha">Security Check (CAPTCHA)</label>
+          <div class="captcha-row">
+            @if (captchaImageUrl()) {
+              <img
+                class="captcha-image"
+                [src]="captchaImageUrl()"
+                alt="CAPTCHA challenge"
+              />
+            }
+            <button
+              type="button"
+              class="captcha-refresh"
+              (click)="refreshCaptcha()"
+              title="Get a new CAPTCHA"
+            >
+              Refresh
+            </button>
+          </div>
+          <input
+            id="login-captcha"
+            type="text"
+            formControlName="captchaAnswer"
+            placeholder="Enter the 5 characters above"
+            autocomplete="off"
+            [class.invalid]="loginForm.controls.captchaAnswer.touched && loginForm.controls.captchaAnswer.invalid"
+          />
+          @if (loginForm.controls.captchaAnswer.touched && loginForm.controls.captchaAnswer.hasError('required')) {
+            <span class="field-error">CAPTCHA is required.</span>
+          }
+        </div>
+
+        <button class="btn btn-primary" type="submit" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Signing in...' : 'Sign in' }}
+        </button>
+      </form>
+    } @else if (mode() === 'signup') {
+      <form [formGroup]="signupForm" (ngSubmit)="onSignupSubmit()" novalidate>
+        <div class="form-group">
+          <label for="signup-name">Full Name</label>
+          <input
+            id="signup-name"
+            type="text"
+            formControlName="name"
+            placeholder="Jane Doe"
+            autocomplete="name"
+            [class.invalid]="signupForm.controls.name.touched && signupForm.controls.name.invalid"
+          />
+          @if (signupForm.controls.name.touched && signupForm.controls.name.hasError('required')) {
+            <span class="field-error">Name is required.</span>
+          } @else if (signupForm.controls.name.touched && signupForm.controls.name.hasError('minlength')) {
+            <span class="field-error">Name must be at least 2 characters.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="signup-email">Email</label>
+          <input
+            id="signup-email"
+            type="email"
+            formControlName="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+            [class.invalid]="signupForm.controls.email.touched && signupForm.controls.email.invalid"
+          />
+          @if (signupForm.controls.email.touched && signupForm.controls.email.hasError('required')) {
+            <span class="field-error">Email is required.</span>
+          } @else if (signupForm.controls.email.touched && signupForm.controls.email.hasError('email')) {
+            <span class="field-error">Enter a valid email address.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="signup-password">Password</label>
+          <input
+            id="signup-password"
+            type="password"
+            formControlName="password"
+            placeholder="8+ chars, upper, lower, digit, symbol"
+            autocomplete="new-password"
+            [class.invalid]="signupForm.controls.password.touched && signupForm.controls.password.invalid"
+          />
+          @if (signupForm.controls.password.touched && signupForm.controls.password.hasError('required')) {
+            <span class="field-error">Password is required.</span>
+          } @else if (signupForm.controls.password.touched && (signupForm.controls.password.hasError('minlength') || signupForm.controls.password.hasError('pattern'))) {
+            <span class="field-error">Use 8+ characters with uppercase, lowercase, digit, and special character.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="signup-confirm">Confirm Password</label>
+          <input
+            id="signup-confirm"
+            type="password"
+            formControlName="confirmPassword"
+            placeholder="Re-enter your password"
+            autocomplete="new-password"
+            [class.invalid]="
+              signupForm.controls.confirmPassword.touched &&
+              (signupForm.controls.confirmPassword.invalid || signupForm.hasError('passwordMismatch'))
+            "
+          />
+          @if (signupForm.controls.confirmPassword.touched && signupForm.controls.confirmPassword.hasError('required')) {
+            <span class="field-error">Please confirm your password.</span>
+          } @else if (signupForm.controls.confirmPassword.touched && signupForm.hasError('passwordMismatch')) {
+            <span class="field-error">Passwords do not match.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="signup-captcha">Security Check (CAPTCHA)</label>
+          <div class="captcha-row">
+            @if (captchaImageUrl()) {
+              <img
+                class="captcha-image"
+                [src]="captchaImageUrl()"
+                alt="CAPTCHA challenge"
+              />
+            }
+            <button
+              type="button"
+              class="captcha-refresh"
+              (click)="refreshCaptcha()"
+              title="Get a new CAPTCHA"
+            >
+              Refresh
+            </button>
+          </div>
+          <input
+            id="signup-captcha"
+            type="text"
+            formControlName="captchaAnswer"
+            placeholder="Enter the 5 characters above"
+            autocomplete="off"
+            [class.invalid]="signupForm.controls.captchaAnswer.touched && signupForm.controls.captchaAnswer.invalid"
+          />
+          @if (signupForm.controls.captchaAnswer.touched && signupForm.controls.captchaAnswer.hasError('required')) {
+            <span class="field-error">CAPTCHA is required.</span>
+          }
+        </div>
+
+        <button class="btn btn-primary" type="submit" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Creating account...' : 'Sign up' }}
+        </button>
+      </form>
+    } @else {
+      <form [formGroup]="verifyForm" (ngSubmit)="onVerifySubmit()" novalidate>
+        <div class="form-group">
+          <label for="verify-code">6-Digit Verification Code</label>
+          <input
+            id="verify-code"
+            type="text"
+            formControlName="code"
+            placeholder="123456"
+            maxlength="6"
+            autocomplete="one-time-code"
+            [class.invalid]="verifyForm.controls.code.touched && verifyForm.controls.code.invalid"
+          />
+          @if (verifyForm.controls.code.touched && verifyForm.controls.code.hasError('required')) {
+            <span class="field-error">Verification code is required.</span>
+          } @else if (verifyForm.controls.code.touched && verifyForm.controls.code.hasError('pattern')) {
+            <span class="field-error">Enter the 6-digit numeric code.</span>
+          }
+        </div>
+
+        <button class="btn btn-primary" type="submit" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Verifying...' : 'Verify & Sign in' }}
+        </button>
+      </form>
+    }
+  </div>
+</div>

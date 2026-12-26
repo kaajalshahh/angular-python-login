@@ -1,0 +1,68 @@
+<div class="auth-page">
+  <div class="auth-card dashboard-card">
+    <div class="auth-header">
+      <h1>Dashboard</h1>
+      <p>Authenticated via FastAPI, SQLite &amp; JWT</p>
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert alert-success" role="status">{{ successMessage() }}</div>
+    }
+
+    @if (errorMessage) {
+      <div class="alert alert-error" role="alert">{{ errorMessage }}</div>
+    }
+
+    @if (user(); as currentUser) {
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">Your Sign-ins</span>
+          <span class="stat-value">{{ currentUser.login_count }}</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Total Users in DB</span>
+          <span class="stat-value">{{ dashboard()?.total_users ?? '—' }}</span>
+        </div>
+      </div>
+
+      <div class="profile-box">
+        <div class="profile-row">
+          <span class="label">Name</span>
+          <span class="value">{{ currentUser.name }}</span>
+        </div>
+        <div class="profile-row">
+          <span class="label">Email</span>
+          <span class="value">{{ currentUser.email }}</span>
+        </div>
+        <div class="profile-row">
+          <span class="label">User ID</span>
+          <span class="value">#{{ currentUser.id }}</span>
+        </div>
+        <div class="profile-row">
+          <span class="label">Last Login (UTC)</span>
+          <span class="value">{{ currentUser.last_login_at ?? 'Just now' }}</span>
+        </div>
+      </div>
+    }
+
+    @if (dashboard(); as data) {
+      @if (data.recent_logins.length > 0) {
+        <div class="history-section">
+          <h2>Recent Activity</h2>
+          <div class="history-list">
+            @for (item of data.recent_logins; track item.logged_in_at + $index) {
+              <div class="history-item">
+                <span>IP: {{ item.ip_address }}</span>
+                <span class="history-time">{{ item.logged_in_at }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    <button class="btn btn-secondary" type="button" (click)="logout()">
+      Log out
+    </button>
+  </div>
+</div>

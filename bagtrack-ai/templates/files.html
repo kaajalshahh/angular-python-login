@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Case Files — Bag Beacon</title>
+  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#f6f1e7] text-[#1d2621] text-[15px] h-screen flex flex-col overflow-hidden">
+  <!-- FIXED HEADER -->
+  <header class="bg-[#153628] text-[#f6f1e7] border-b-4 border-[#c45633] shadow shrink-0 z-30">
+    <div class="max-w-[1400px] mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="/static/img/bag-beacon-logo.svg" alt="Bag Beacon" class="w-9 h-9 rounded-xl shadow" />
+        <div>
+          <div class="font-extrabold text-lg">Bag Beacon</div>
+          <div id="station-badge" class="text-xs text-[#dfd3be]">Station Desk</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5 text-[14px] relative">
+        <button onclick="toggleMenu('plus-menu')" title="Create New File" class="w-9 h-9 rounded-xl bg-[#c45633] hover:bg-[#9e3f21] text-white font-black text-lg">+</button>
+        <div id="plus-menu" class="hidden absolute right-24 top-12 w-48 bg-[#fffdf9] text-[#1d2621] border-2 border-[#dfd3be] rounded-xl shadow-xl py-1.5 z-50 text-[14px] font-bold">
+          <button onclick="createNewFile('missing')" class="w-full text-left px-4 py-2 hover:bg-[#efe7d8]">Missing bag</button>
+          <button onclick="createNewFile('damaged')" class="w-full text-left px-4 py-2 hover:bg-[#efe7d8]">Damaged bag</button>
+          <button onclick="createNewFile('delivery')" class="w-full text-left px-4 py-2 hover:bg-[#efe7d8]">Bag delivery</button>
+        </div>
+
+        <button onclick="toggleMenu('bell-menu')" title="Notifications" class="w-9 h-9 rounded-xl bg-[#214f3b] hover:bg-[#2c654c] flex items-center justify-center">🔔</button>
+        <div id="bell-menu" class="hidden absolute right-12 top-12 w-72 bg-[#fffdf9] text-[#1d2621] border-2 border-[#dfd3be] rounded-xl shadow-xl p-3 z-50 text-[14px] space-y-1.5">
+          <div class="font-extrabold text-[#153628] border-b pb-1">Desk Alerts</div>
+          <div class="p-2 rounded bg-[#f6f1e7]">Montreal 7d/21d checks active.</div>
+        </div>
+
+        <button onclick="toggleMenu('user-menu')" class="px-3 py-1.5 rounded-xl bg-[#214f3b] hover:bg-[#2c654c] font-semibold text-[14px]">{{ user.full_name }}</button>
+        <div id="user-menu" class="hidden absolute right-0 top-12 w-44 bg-[#fffdf9] text-[#1d2621] border-2 border-[#dfd3be] rounded-xl shadow-xl py-1.5 z-50 text-[14px] font-bold">
+          <a href="/station" class="block px-4 py-2 hover:bg-[#efe7d8]">Change Station</a>
+          <button onclick="signOut()" class="w-full text-left px-4 py-2 text-[#c45633] hover:bg-[#f9e5dc]">Sign out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SCROLLABLE PAGE CONTENT -->
+  <main class="flex-1 overflow-y-auto p-4 sm:p-6">
+    <div class="max-w-[1400px] mx-auto space-y-6">
+      <div>
+        <h1 class="text-[24px] font-extrabold text-[#153628]">Choose a File Type</h1>
+        <p class="text-[15px] text-slate-600">Select a card below to view existing files of that type or create a new one.</p>
+      </div>
+
+      <!-- 3 FILE TYPE CARDS ONLY AT FIRST -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <button type="button" id="card-delivery" onclick="selectType('delivery')"
+          class="type-card text-left bg-[#fffdf9] hover:border-[#153628] border-2 border-[#dfd3be] rounded-2xl p-5 shadow-sm transition">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#efe7d8] text-[#153628]">6 Steps</span>
+          <h2 class="text-[20px] font-extrabold text-[#153628] mt-2">Bag delivery</h2>
+          <p class="text-[14px] text-slate-600 mt-1">Order number, courier, date, time window, status &amp; remarks</p>
+        </button>
+
+        <button type="button" id="card-damaged" onclick="selectType('damaged')"
+          class="type-card text-left bg-[#fffdf9] hover:border-[#c45633] border-2 border-[#dfd3be] rounded-2xl p-5 shadow-sm transition">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#f9e5dc] text-[#c45633]">8 Steps</span>
+          <h2 class="text-[20px] font-extrabold text-[#c45633] mt-2">Damaged bag</h2>
+          <p class="text-[14px] text-slate-600 mt-1">Home address, date received, damage location, type, photos &amp; resolution</p>
+        </button>
+
+        <button type="button" id="card-missing" onclick="selectType('missing')"
+          class="type-card text-left bg-[#fffdf9] hover:border-[#b45309] border-2 border-[#dfd3be] rounded-2xl p-5 shadow-sm transition">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-[#92400e]">6 Steps</span>
+          <h2 class="text-[20px] font-extrabold text-[#b45309] mt-2">Missing bag</h2>
+          <p class="text-[14px] text-slate-600 mt-1">Last seen airport, marks, contents, temporary address &amp; expenses</p>
+        </button>
+      </section>
+
+      <!-- FILE LIST SECTION (HIDDEN UNTIL A CARD IS CLICKED) -->
+      <section id="file-list-section" class="hidden bg-[#fffdf9] border-2 border-[#dfd3be] rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="list-heading" class="text-[24px] font-extrabold text-[#153628]">Files</h2>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input id="q" placeholder="Search ref, customer, PNR, bag tag..." class="h-[44px] px-3.5 border border-[#cbbba0] rounded-xl text-[16px] w-64" oninput="loadFiles()" />
+            <button type="button" onclick="createSelectedType()" class="h-[44px] px-4 rounded-xl bg-[#c45633] hover:bg-[#9e3f21] text-white font-bold text-[15px]">
+              + Create new file
+            </button>
+          </div>
+        </div>
+
+        <div id="empty-state" class="hidden py-10 text-center space-y-3 border border-dashed border-[#cbbba0] rounded-xl bg-[#faf6ee]">
+          <p class="text-[16px] font-bold text-[#1d2621]">No files yet</p>
+          <button type="button" onclick="createSelectedType()" class="h-[44px] px-5 rounded-xl bg-[#153628] hover:bg-[#0f271d] text-white font-bold text-[15px]">
+            Create new file
+          </button>
+        </div>
+
+        <div id="table-wrap" class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-[15px]">
+            <thead>
+              <tr class="bg-[#153628] text-[#f6f1e7] text-[13px] uppercase">
+                <th class="p-3 rounded-tl-xl">File Ref</th>
+                <th class="p-3">Type</th>
+                <th class="p-3">Customer</th>
+                <th class="p-3">Flight / PNR</th>
+                <th class="p-3">Bag Tag</th>
+                <th class="p-3">Status</th>
+                <th class="p-3 rounded-tr-xl">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="files-body" class="divide-y divide-[#efe7d8]"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const stationCtx = JSON.parse(sessionStorage.getItem('bagbeacon_station') || '{"station_code":"AMD","job_role":"Baggage Agent","timeframe_mode":"2h"}');
+    document.getElementById('station-badge').textContent = `${stationCtx.station_code} · ${stationCtx.job_role} · ${stationCtx.timeframe_mode}`;
+    let selectedType = '';
+
+    const TYPE_LABELS = {
+      delivery: 'Bag delivery files',
+      damaged: 'Damaged bag files',
+      missing: 'Missing bag files',
+    };
+
+    function toggleMenu(id) {
+      ['plus-menu', 'bell-menu', 'user-menu'].forEach(m => {
+        if (m !== id) document.getElementById(m).classList.add('hidden');
+      });
+      document.getElementById(id).classList.toggle('hidden');
+    }
+
+    function getCookie(name) {
+      const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()[\]\\/+^])/g, '\\$1') + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    async function apiFetch(url, options = {}, retried = false) {
+      const opts = { credentials: 'same-origin', ...options, headers: { ...(options.headers || {}) } };
+      if (opts.method && opts.method !== 'GET') {
+        const csrf = getCookie('bagbeacon_csrf');
+        if (csrf) opts.headers['X-CSRF-Token'] = csrf;
+      }
+      const res = await fetch(url, opts);
+      if (res.status === 401 && !retried) {
+        const rf = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-CSRF-Token': getCookie('bagbeacon_csrf') }
+        });
+        if (rf.ok) return apiFetch(url, options, true);
+        window.location.href = '/login';
+      }
+      return res;
+    }
+
+    function createNewFile(fileType) {
+      window.location.href = `/case/new/${fileType}/file`;
+    }
+
+    function createSelectedType() {
+      if (!selectedType) return;
+      createNewFile(selectedType);
+    }
+
+    function selectType(fileType) {
+      selectedType = fileType;
+      document.querySelectorAll('.type-card').forEach(c => {
+        c.classList.remove('ring-2', 'ring-[#c45633]', 'border-[#c45633]', 'bg-[#faf6ee]');
+      });
+      const active = document.getElementById(`card-${fileType}`);
+      if (active) active.classList.add('ring-2', 'ring-[#c45633]', 'border-[#c45633]', 'bg-[#faf6ee]');
+      document.getElementById('list-heading').textContent = TYPE_LABELS[fileType] || 'Files';
+      document.getElementById('file-list-section').classList.remove('hidden');
+      loadFiles();
+    }
+
+    async function deleteFile(id, ref) {
+      if (!confirm(`Soft delete file ${ref}?`)) return;
+      await apiFetch(`/api/files/${id}`, { method: 'DELETE' });
+      loadFiles();
+    }
+
+    async function loadFiles() {
+      if (!selectedType) return;
+      const q = encodeURIComponent(document.getElementById('q').value || '');
+      const res = await apiFetch(`/api/files?q=${q}&file_type=${encodeURIComponent(selectedType)}`);
+      const rows = await res.json();
+      const emptyEl = document.getElementById('empty-state');
+      const tableWrap = document.getElementById('table-wrap');
+      if (!rows.length) {
+        emptyEl.classList.remove('hidden');
+        tableWrap.classList.add('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      tableWrap.classList.remove('hidden');
+      document.getElementById('files-body').innerHTML = rows.map(r => `
+        <tr class="hover:bg-[#faf6ee]">
+          <td class="p-3 font-bold text-[#153628]">${r.file_reference}</td>
+          <td class="p-3 uppercase text-[13px] font-bold">${r.file_type}</td>
+          <td class="p-3">${r.customer_full_name}</td>
+          <td class="p-3 font-mono">${r.flight_number || '-'} / ${r.pnr || '-'}</td>
+          <td class="p-3 font-mono">${r.bag_tag || '-'}</td>
+          <td class="p-3"><span class="px-2.5 py-1 rounded-full text-[13px] font-bold bg-[#efe7d8] text-[#153628]">${r.file_status}</span></td>
+          <td class="p-3 flex gap-2 text-[14px]">
+            <a href="/case/${r.id}/file" class="px-3 py-1.5 rounded-lg bg-[#153628] text-white font-bold">View / Edit</a>
+            <button onclick="deleteFile(${r.id}, '${r.file_reference}')" class="px-3 py-1.5 rounded-lg bg-[#c45633] text-white font-bold">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function signOut() {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/login';
+    }
+  </script>
+</body>
+</html>

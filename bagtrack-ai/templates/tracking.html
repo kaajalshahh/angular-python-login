@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="space-y-5">
+  <div class="bg-gradient-to-r from-blue-600 via-violet-600 to-indigo-700 text-white border-2 border-yellow-300 rounded-2xl p-5 shadow-md flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-xl font-bold">Live Bag Tracking &amp; Airport Map</h1>
+      <p class="text-sm text-yellow-200">Real-time scan timeline across AMD, DEL, BOM, DXB, and LHR via WebSockets.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <select id="bag-select" class="px-3 py-2 border rounded-lg text-sm font-semibold"></select>
+      <button onclick="loadSelectedBag()" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold">Track</button>
+      <button onclick="requestSimStep()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold">Simulate Next Hop</button>
+      <span id="ws-badge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">WS Connecting...</span>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+      <div id="map" class="w-full h-[430px] rounded-xl z-0"></div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <div id="bag-summary" class="p-3 rounded-xl bg-slate-50 border text-sm">Select a bag to view live status.</div>
+      <div>
+        <h2 class="font-bold text-sm mb-2">Scan Timeline</h2>
+        <div id="scan-timeline" class="space-y-2 max-h-[290px] overflow-y-auto text-xs"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let map = null;
+let routeLayer = null;
+let markersLayer = null;
+
+function initMap(airports) {
+  map = L.map('map').setView([26.0, 52.0], 3);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+  }).addTo(map);
+  markersLayer = L.layerGroup().addTo(map);
+  routeLayer = L.layerGroup().addTo(map);
+
+  airports.forEach(a => {
+    L.circleMarker([a.latitude, a.longitude], {
+      radius: 7,
+      color: '#1e3a8a',
+      fillColor: '#3b82f6',
+      fillOpacity: 0.85,
+    }).bindPopup(`<strong>${a.code}</strong> — ${a.name} (${a.city})`).addTo(markersLayer);
+  });
+}
+
+async function loadBagsDropdown() {
+  const bags = await apiFetch('/api/bags');
+  const sel = document.getElementById('bag-select');
+  const tagged = bags.filter(b => b.tag_number);
+  sel.innerHTML = tagged.map(b => `<option value="${b.tag_number}">${b.tag_number} — ${b.color} ${b.brand} (${b.status})</option>`).join('');
+
+  const params = new URLSearchParams(window.location.search);
+  const reqTag = params.get('tag');
+  if (reqTag && [...sel.options].some(o => o.value === reqTag)) {
+    sel.value = reqTag;
+  }
+  if (sel.value) {
+    loadSelectedBag();
+  }
+}
+
+async function loadSelectedBag() {
+  const tag = document.getElementById('bag-select').value;
+  if (!tag) return;
+  const data = await apiFetch(`/api/bags/${encodeURIComponent(tag)}/track`);
+
+  const cur = data.current_airport ? `${data.current_airport.code} (${data.current_airport.city})` : 'Unknown';
+  const dest = data.destination_airport ? `${data.destination_airport.code} (${data.destination_airport.city})` : 'N/A';
+
+  document.getElementById('bag-summary').innerHTML = `
+    <div class="flex justify-between items-center mb-1">
+      <span class="font-bold text-base">${data.tag_number}</span>
+      <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">${data.status}</span>
+    </div>
+    <div class="text-xs text-slate-600 space-y-1">
+      <div>Current Airport: <strong>${cur}</strong></div>
+      <div>Destination: <strong>${dest}</strong></div>
+      ${data.missed_at_airport ? `<div class="text-red-600 font-semibold">Missed Transfer At: ${data.missed_at_airport}</div>` : ''}
+      <div>Expected Arrival: ${data.expected_arrival_at ? new Date(data.expected_arrival_at).toLocaleString() : 'Updating'}</div>
+    </div>
+  `;
+
+  document.getElementById('scan-timeline').innerHTML = data.timeline.map((s, idx) => `
+    <div class="p-2.5 rounded-lg border ${idx === data.timeline.length - 1 ? 'border-blue-400 bg-blue-50' : 'bg-slate-50'}">
+      <div class="flex justify-between font-semibold">
+        <span>${s.airport_code} · ${s.stage.toUpperCase()}</span>
+        <span class="text-slate-400">${s.scanner_id}</span>
+      </div>
+      <div class="text-slate-600">${s.notes}</div>
+      <div class="text-slate-400">${new Date(s.scanned_at).toLocaleString()}</div>
+    </div>
+  `).reverse().join('');
+
+  routeLayer.clearLayers();
+  const coords = data.timeline.filter(t => t.latitude && t.longitude).map(t => [t.latitude, t.longitude]);
+  if (coords.length > 1) {
+    L.polyline(coords, { color: '#2563eb', weight: 3, dashArray: '6 4' }).addTo(routeLayer);
+  }
+  if (data.current_airport) {
+    L.marker([data.current_airport.latitude, data.current_airport.longitude])
+      .bindPopup(`<strong>${data.tag_number}</strong> is currently at ${data.current_airport.code}`)
+      .addTo(routeLayer)
+      .openPopup();
+    map.setView([data.current_airport.latitude, data.current_airport.longitude], 4);
+  }
+}
+
+let ws = null;
+function connectWebSocket() {
+  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${window.location.host}/ws/tracking`);
+  const badge = document.getElementById('ws-badge');
+  ws.onopen = () => {
+    badge.textContent = 'Live WS Connected';
+    badge.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
+  };
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === 'scan_updates') {
+      showToast(`Live update: ${msg.updates.length} bag(s) scanned`);
+      loadSelectedBag();
+    }
+  };
+  ws.onclose = () => {
+    badge.textContent = 'WS Reconnecting...';
+    badge.className = 'text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold';
+    setTimeout(connectWebSocket, 3000);
+  };
+}
+
+function requestSimStep() {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send('step');
+  }
+}
+
+(async () => {
+  const airports = await apiFetch('/api/bags/airports');
+  initMap(airports);
+  await loadBagsDropdown();
+  connectWebSocket();
+})();
+</script>
+{% endblock %}
