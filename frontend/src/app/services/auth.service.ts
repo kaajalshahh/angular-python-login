@@ -12,7 +12,7 @@ import {
   VerifyEmailPayload,
 } from '../models/auth.models';
 
-const API_BASE_URL = 'https://127.0.0.1:8000/api';
+const API_BASE_URL = '/api';
 
 @Injectable({
   providedIn: 'root',

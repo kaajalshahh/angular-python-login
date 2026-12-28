@@ -47,9 +47,7 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "ssl": true,
-            "sslCert": "../certs/cert.pem",
-            "sslKey": "../certs/key.pem"
+            "proxyConfig": "proxy.conf.json"
           },
           "configurations": {
             "production": {
@@ -63,5 +61,8 @@
         }
       }
     }
+  },
+  "cli": {
+    "analytics": "55a9ba89-4878-458c-b2fc-eceef97771b6"
   }
 }

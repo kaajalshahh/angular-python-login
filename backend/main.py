@@ -194,8 +194,8 @@ app = FastAPI(title="Secure Auth API", version="2.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "https://localhost:4200",
-        "https://127.0.0.1:4200",
+        "http://localhost:4200",
+        "http://127.0.0.1:4200",
     ],
     allow_credentials=True,
     allow_methods=["GET", "POST", "OPTIONS"],

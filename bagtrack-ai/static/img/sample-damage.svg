@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">
-  <rect width="240" height="180" rx="16" fill="#fef2f2"/>
-  <rect x="65" y="36" width="110" height="112" rx="14" fill="#334155"/>
-  <path d="M90 62 L122 92 L106 112 L138 136" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="156" cy="154" r="9" fill="none" stroke="#ef4444" stroke-width="4" stroke-dasharray="4 3"/>
-  <text x="120" y="24" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#b91c1c">DAMAGE REPORT PHOTO</text>
-</svg>
