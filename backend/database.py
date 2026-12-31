@@ -1,7 +1,8 @@
+import os
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent / "users.db"
+DB_PATH = (Path("/tmp") if os.getenv("VERCEL") else Path(__file__).resolve().parent) / "users.db"
 
 
 def get_connection() -> sqlite3.Connection:
